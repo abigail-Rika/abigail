@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>项目进度工作台</title>
+<style>
+  :root{
+    --bg:#F6F7FB;
+    --card:#FFFFFF;
+    --ink:#1F2430;
+    --ink-2:#5A6474;
+    --ink-3:#9AA3B2;
+    --line:#ECEFF4;
+    --primary:#4A6CF7;
+    --primary-soft:#EDF1FF;
+    --red:#E5484D;
+    --red-soft:#FDEEEE;
+    --green:#16A34A;
+    --amber:#D97706;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.05);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.55;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom));
+  }
+  a{color:inherit;text-decoration:none}
+
+  /* ===== 顶部 ===== */
+  header{
+    position:sticky;top:0;z-index:30;
+    background:rgba(255,255,255,.85);
+    backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .header-inner{
+    max-width:1080px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand .logo{
+    width:34px;height:34px;border-radius:10px;flex:0 0 auto;
+    background:linear-gradient(135deg,#4A6CF7,#7C5CF7);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .brand h1{font-size:17px;font-weight:700;white-space:nowrap}
+  .brand .sub{font-size:12px;color:var(--ink-3);white-space:nowrap}
+  .header-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    min-height:40px;padding:0 14px;border-radius:10px;
+    font-size:14px;font-weight:500;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);
+    transition:all .15s ease;
+  }
+  .btn:hover{border-color:#d4d9e4;color:var(--ink)}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.primary:hover{background:#3b5ce6}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-3)}
+  .btn.ghost:hover{background:#f0f2f7;color:var(--ink)}
+  .btn svg{flex:0 0 auto}
+  .sync-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)}
+
+  main{max-width:1080px;margin:0 auto;padding:20px}
+
+  /* ===== 今天要处理 ===== */
+  .today{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px 20px;margin-bottom:20px;
+  }
+  .section-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .section-head .dot{width:8px;height:8px;border-radius:50%;background:var(--primary)}
+  .section-head h2{font-size:15px;font-weight:700}
+  .section-head .count{
+    font-size:12px;color:var(--primary);background:var(--primary-soft);
+    padding:1px 9px;border-radius:20px;font-weight:600;
+  }
+  .today-list{display:flex;flex-direction:column;gap:8px}
+  .today-item{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;border-radius:12px;background:#FAFBFD;
+    border:1px solid #F0F2F7;
+  }
+  .today-item.overdue{border-color:#F6D8D8;background:var(--red-soft)}
+  .today-item .tag{
+    flex:0 0 auto;font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;
+  }
+  .today-item .tag.p0{background:var(--red-soft);color:var(--red)}
+  .today-item .tag.p1{background:#FEF3E2;color:var(--amber)}
+  .today-item .tag.p2{background:#EEF1F8;color:var(--ink-2)}
+  .today-item .tag.due{background:#EEF1F8;color:var(--ink-3)}
+  .today-item .proj{font-size:12px;color:var(--ink-3);flex:0 0 auto}
+  .today-item .txt{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .today-item .txt.overdue-txt{color:var(--red)}
+  .today-item .due-label{font-size:12px;color:var(--red);flex:0 0 auto;font-weight:600}
+  .today-item .due-label.normal{color:var(--ink-3);font-weight:400}
+  .today-empty{font-size:13px;color:var(--ink-3);padding:6px 2px}
+
+  /* ===== 项目 Tab ===== */
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{
+    flex:1;min-width:0;min-height:48px;padding:10px 16px;
+    border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+    font-size:14px;font-weight:600;cursor:pointer;text-align:left;
+    display:flex;flex-direction:column;gap:1px;transition:all .15s ease;
+  }
+  .tab .t-name{font-size:14px;font-weight:700}
+  .tab .t-pct{font-size:12px;color:var(--ink-3);font-weight:500}
+  .tab.active{color:var(--ink);box-shadow:var(--shadow)}
+  .tab.active .t-pct{color:var(--ink-2)}
+  .tab .bar{height:4px;border-radius:2px;background:#EDEFF5;margin-top:4px;overflow:hidden}
+  .tab .bar i{display:block;height:100%;border-radius:2px;transition:width .3s ease}
+
+  /* ===== 网格 ===== */
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:16px}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px 20px;
+  }
+  .card h3{font-size:14px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .card .hint{font-size:12px;color:var(--ink-3);margin-bottom:14px}
+
+  /* 进度环 */
+  .progress-wrap{display:flex;align-items:center;gap:20px}
+  .ring{position:relative;width:132px;height:132px;flex:0 0 auto}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .ring .pct b{font-size:28px;font-weight:800;line-height:1}
+  .ring .pct span{font-size:11px;color:var(--ink-3);margin-top:3px}
+  .ring-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+  .stat{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+  .stat .n{font-weight:700;color:var(--ink)}
+
+  /* 里程碑 */
+  .mile-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .mile{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#FAFBFD;border:1px solid #F0F2F7;cursor:pointer}
+  .mile:hover{border-color:#dfe4ee}
+  .mile .m-check{flex:0 0 auto}
+  .mile .m-txt{flex:1;min-width:0;font-size:13.5px;font-weight:500}
+  .mile.done .m-txt{color:var(--ink-3);text-decoration:line-through}
+  .mile .m-del{flex:0 0 auto;color:var(--ink-3);opacity:0;transition:opacity .15s}
+  .mile:hover .m-del{opacity:1}
+
+  /* checkbox 通用 */
+  .check{
+    width:22px;height:22px;border-radius:7px;border:2px solid #C9D1DF;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:all .15s;background:#fff;
+  }
+  .check.on{background:var(--green);border-color:var(--green)}
+  .check svg{opacity:0;transition:opacity .15s}
+  .check.on svg{opacity:1}
+
+  /* 列表 */
+  .item-list{display:flex;flex-direction:column;gap:8px}
+  .list-item{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;
+    border-radius:10px;background:#FAFBFD;border:1px solid #F0F2F7;
+  }
+  .list-item .li-txt{flex:1;min-width:0;font-size:13.5px;font-weight:500;word-break:break-word}
+  .list-item.done .li-txt{color:var(--ink-3);text-decoration:line-through}
+  .list-item .li-meta{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+  .list-item .li-date{font-size:12px;color:var(--ink-3)}
+  .list-item .li-date.overdue{color:var(--red);font-weight:600}
+  .icon-btn{
+    width:32px;height:32px;border-radius:8px;border:none;background:transparent;
+    color:var(--ink-3);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+    transition:all .15s;
+  }
+  .icon-btn:hover{background:#EDEFF5;color:var(--red)}
+
+  /* 表单 */
+  .add-form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .add-form input, .add-form select{
+    font-size:16px;font-family:inherit;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    padding:0 12px;min-height:44px;outline:none;
+  }
+  .add-form input:focus,.add-form select:focus{border-color:var(--primary)}
+  .add-form input[type="text"]{flex:1;min-width:180px}
+  .add-form input[type="date"]{min-width:140px}
+  .add-form select{min-width:96px}
+  .add-btn{
+    min-height:44px;padding:0 16px;border-radius:10px;border:none;
+    background:var(--primary);color:#fff;font-size:14px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .add-btn:hover{background:#3b5ce6}
+
+  .empty-note{font-size:13px;color:var(--ink-3);padding:10px 2px}
+
+  /* ===== 弹窗 ===== */
+  .mask{
+    position:fixed;inset:0;background:rgba(15,20,32,.4);z-index:100;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .mask.show{display:flex}
+  .dialog{
+    background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(16,24,40,.2);
+    padding:22px;width:100%;max-width:400px;
+  }
+  .dialog h3{font-size:16px;font-weight:700;margin-bottom:8px}
+  .dialog p{font-size:14px;color:var(--ink-2);margin-bottom:18px}
+  .dialog .row{display:flex;gap:10px;justify-content:flex-end}
+  .btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.danger:hover{background:#d43a3f}
+
+  /* ===== 响应式 ===== */
+  @media (max-width:768px){
+    .grid{grid-template-columns:1fr}
+    main{padding:14px}
+    .header-inner{padding:12px 14px}
+    .brand .sub{display:none}
+    .progress-wrap{justify-content:center}
+    .tab{min-height:54px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20V10M10 20V4M16 20v-6M22 20H2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>项目进度工作台</h1>
+        <div class="sub">本周 · 三个重点</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="sync-dot">
+        <svg width="9" height="9" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#16A34A"/></svg>
+        本地已保存
+      </span>
+      <button class="btn" id="btnExport" title="导出 JSON 备份">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        导出
+      </button>
+      <button class="btn" id="btnImport" title="从 JSON 恢复">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
+        导入
+      </button>
+      <button class="btn ghost" id="btnClear" title="清空示例数据">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        清空示例
+      </button>
+      <input type="file" id="fileInput" accept="application/json" style="display:none">
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 今天要处理 -->
+  <section class="today">
+    <div class="section-head">
+      <span class="dot"></span>
+      <h2>今天要处理</h2>
+      <span class="count" id="todayCount">0</span>
+    </div>
+    <div class="today-list" id="todayList"></div>
+  </section>
+
+  <!-- 项目切换 -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- 内容 -->
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          可视化进度
+        </h3>
+        <div class="hint">动作 + 里程碑完成度</div>
+        <div class="progress-wrap" id="progressWrap"></div>
+        <div class="mile-list" id="mileList"></div>
+        <div class="add-form" id="mileForm">
+          <input type="text" id="mileInput" placeholder="新增里程碑…">
+          <button class="add-btn" id="mileAdd">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            添加
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          动作拆解
+        </h3>
+        <div class="hint">把大目标拆成可执行动作，完成即勾选</div>
+        <div class="item-list" id="actionList"></div>
+        <div class="add-form" id="actionForm">
+          <input type="text" id="actionInput" placeholder="新增动作…">
+          <button class="add-btn" id="actionAdd">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            添加
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+          待办 Todos
+        </h3>
+        <div class="hint">勾选完成会自动移入「已做」</div>
+        <div class="item-list" id="todoList"></div>
+        <div class="add-form" id="todoForm">
+          <input type="text" id="todoInput" placeholder="新增待办…">
+          <input type="date" id="todoDue">
+          <select id="todoPrio">
+            <option value="P0">P0</option>
+            <option value="P1" selected>P1</option>
+            <option value="P2">P2</option>
+          </select>
+          <button class="add-btn" id="todoAdd">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            添加
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          已做 Dones
+        </h3>
+        <div class="hint">本周已完成事项</div>
+        <div class="item-list" id="doneList"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- 清空确认弹窗 -->
+<div class="mask" id="mask">
+  <div class="dialog">
+    <h3>确认清空数据？</h3>
+    <p>将删除所有项目、动作、待办和已做记录，此操作无法撤销。建议先「导出」备份。</p>
+    <div class="row">
+      <button class="btn" id="cancelClear">取消</button>
+      <button class="btn danger" id="confirmClear">确认清空</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "wb_projecttracker_v1";
+  var PROJECTS = [
+    { id:"deeptalk", name:"deeptalk 小程序", color:"#4A6CF7" },
+    { id:"novel",    name:"小说",           color:"#8B5CF6" },
+    { id:"ai-video", name:"Ai 分享视频",    color:"#10B981" }
+  ];
+  var currentId = "deeptalk";
+
+  /* ---------- 日期工具 ---------- */
+  function pad(n){ return (n<10?"0":"")+n; }
+  function d2s(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function todayStr(){ return d2s(new Date()); }
+  function addDays(ds, n){
+    var d = new Date(ds+"T00:00:00");
+    d.setDate(d.getDate()+n);
+    return d2s(d);
+  }
+  function daysUntil(due){
+    // 返回 due 与今天的天数差（负=逾期）
+    var t = new Date(todayStr()+"T00:00:00").getTime();
+    var d = new Date(due+"T00:00:00").getTime();
+    return Math.round((d-t)/86400000);
+  }
+  function fmtDue(due){
+    var n = daysUntil(due);
+    if(n < 0) return "逾期 "+(-n)+" 天";
+    if(n === 0) return "今天";
+    if(n === 1) return "明天";
+    if(n === 2) return "后天";
+    return due.slice(5).replace("-","/")+" 截止";
+  }
+
+  /* ---------- 存储 ---------- */
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+  function seedData(){
+    var t = todayStr();
+    return {
+      projects:{
+        deeptalk:{
+          milestones:[
+            {id:uid(), title:"需求梳理 + 交互稿定稿", done:true},
+            {id:uid(), title:"小程序页面搭建（核心流程）", done:false},
+            {id:uid(), title:"内测 + 修复反馈", done:false}
+          ],
+          actions:[
+            {id:uid(), title:"补全 PRD 核心路径说明", done:true},
+            {id:uid(), title:"画首页/对话页低保真", done:false},
+            {id:uid(), title:"确认后端接口字段", done:false}
+          ],
+          todos:[
+            {id:uid(), title:"约开发对齐技术方案", due:addDays(t,-1), prio:"P0", done:false},
+            {id:uid(), title:"输出视觉稿给设计", due:t, prio:"P1", done:false},
+            {id:uid(), title:"整理内测用户名单", due:addDays(t,2), prio:"P2", done:false}
+          ],
+          dones:[
+            {id:uid(), title:"完成需求文档初稿", date:t}
+          ]
+        },
+        novel:{
+          milestones:[
+            {id:uid(), title:"大纲 + 人物设定", done:true},
+            {id:uid(), title:"完成前三章", done:false}
+          ],
+          actions:[
+            {id:uid(), title:"梳理主线冲突", done:true},
+            {id:uid(), title:"写第一章", done:false}
+          ],
+          todos:[
+            {id:uid(), title:"写完第二章初稿", due:t, prio:"P1", done:false},
+            {id:uid(), title:"润色第一章", due:addDays(t,1), prio:"P2", done:false}
+          ],
+          dones:[
+            {id:uid(), title:"确定书名与题材", date:addDays(t,-2)}
+          ]
+        },
+        "ai-video":{
+          milestones:[
+            {id:uid(), title:"选定首批选题", done:true},
+            {id:uid(), title:"脚本 + 录制", done:false},
+            {id:uid(), title:"剪辑发布", done:false}
+          ],
+          actions:[
+            {id:uid(), title:"从选题库挑 3 个反直觉切口", done:true},
+            {id:uid(), title:"写第一支视频脚本", done:false}
+          ],
+          todos:[
+            {id:uid(), title:"确认录制工具与模板", due:addDays(t,1), prio:"P1", done:false},
+            {id:uid(), title:"发布第一支视频", due:addDays(t,3), prio:"P0", done:false}
+          ],
+          dones:[
+            {id:uid(), title:"建立选题库", date:addDays(t,-1)}
+          ]
+        }
+      }
+    };
+  }
+
+  var state = null;
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){ state = JSON.parse(raw); return; }
+    }catch(e){}
+    state = seedData();
+    save();
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    updateSyncDot();
+  }
+  function cur(){ return state.projects[currentId]; }
+
+  /* ---------- 工具 ---------- */
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- 进度计算 ---------- */
+  function calcProgress(p){
+    var aTotal = p.actions.length, aDone = p.actions.filter(function(x){return x.done;}).length;
+    var mTotal = p.milestones.length, mDone = p.milestones.filter(function(x){return x.done;}).length;
+    var total = aTotal + mTotal, done = aDone + mDone;
+    var pct = total === 0 ? 0 : Math.round(done/total*100);
+    return {aTotal:aTotal,aDone:aDone,mTotal:mTotal,mDone:mDone,pct:pct};
+  }
+
+  function checkIcon(){
+    return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+  }
+
+  /* ---------- 渲染：今天要处理 ---------- */
+  function renderToday(){
+    var t = todayStr();
+    var items = [];
+    PROJECTS.forEach(function(pr){
+      var p = state.projects[pr.id];
+      p.todos.forEach(function(td){
+        if(td.done) return;
+        if(!td.due) return;
+        var n = daysUntil(td.due);
+        if(n <= 2){ items.push({pr:pr, todo:td, n:n}); }
+      });
+    });
+    // 排序：逾期最前，再按截止日期
+    items.sort(function(a,b){ return a.n - b.n; });
+
+    $("todayCount").textContent = items.length;
+    var box = $("todayList");
+    if(items.length === 0){
+      box.innerHTML = '<div class="today-empty">没有需要处理的事项，轻松的一天 ✦</div>';
+      return;
+    }
+    box.innerHTML = items.map(function(it){
+      var overdue = it.n < 0;
+      var prioCls = {P0:"p0",P1:"p1",P2:"p2"}[it.todo.prio] || "p2";
+      var dueHtml;
+      if(overdue){
+        dueHtml = '<span class="due-label">'+fmtDue(it.todo.due)+'</span>';
+      } else {
+        dueHtml = '<span class="due-label normal">'+fmtDue(it.todo.due)+'</span>';
+      }
+      return '<div class="today-item'+(overdue?' overdue':'')+'" data-id="'+it.todo.id+'" data-prj="'+it.pr.id+'">'+
+        '<span class="proj" style="color:'+it.pr.color+'">'+esc(it.pr.name)+'</span>'+
+        '<span class="tag '+prioCls+'">'+esc(it.todo.prio)+'</span>'+
+        '<span class="txt'+(overdue?' overdue-txt':'')+'">'+esc(it.todo.title)+'</span>'+
+        dueHtml +
+        '<button class="btn primary" style="min-height:34px;padding:0 12px;font-size:13px" data-act="done">完成</button>'+
+      '</div>';
+    }).join("");
+
+    box.querySelectorAll("[data-act=done]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.closest(".today-item").getAttribute("data-id");
+        var prj = btn.closest(".today-item").getAttribute("data-prj");
+        completeTodo(prj, id);
+      });
+    });
+  }
+
+  /* ---------- 渲染：Tabs ---------- */
+  function renderTabs(){
+    var box = $("tabs");
+    box.innerHTML = PROJECTS.map(function(pr){
+      var p = state.projects[pr.id];
+      var c = calcProgress(p);
+      return '<div class="tab'+(pr.id===currentId?' active':'')+'" data-id="'+pr.id+'" style="'+(pr.id===currentId?'border-color:'+pr.color+';':'')+'">'+
+        '<span class="t-name">'+esc(pr.name)+'</span>'+
+        '<span class="t-pct">'+c.pct+'% 完成 · '+c.aDone+'/'+c.aTotal+' 动作</span>'+
+        '<div class="bar"><i style="width:'+c.pct+'%;background:'+pr.color+'"></i></div>'+
+      '</div>';
+    }).join("");
+    box.querySelectorAll(".tab").forEach(function(el){
+      el.addEventListener("click", function(){
+        currentId = el.getAttribute("data-id");
+        renderAll();
+      });
+    });
+  }
+
+  /* ---------- 渲染：进度 + 里程碑 ---------- */
+  function renderProgress(){
+    var p = cur();
+    var c = calcProgress(p);
+    var pr = PROJECTS.find(function(x){return x.id===currentId;});
+    var color = pr.color;
+    var r = 56, C = 2*Math.PI*r;
+    var off = C * (1 - c.pct/100);
+    $("progressWrap").innerHTML =
+      '<div class="ring">'+
+        '<svg width="132" height="132" viewBox="0 0 132 132">'+
+          '<circle cx="66" cy="66" r="'+r+'" fill="none" stroke="#EDEFF5" stroke-width="12"/>'+
+          '<circle cx="66" cy="66" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+off+'"/>'+
+        '</svg>'+
+        '<div class="pct"><b>'+c.pct+'%</b><span>总进度</span></div>'+
+      '</div>'+
+      '<div class="ring-meta">'+
+        '<div class="stat"><span class="n" style="color:'+color+'">'+c.aDone+'</span> / '+c.aTotal+' 个动作完成</div>'+
+        '<div class="stat"><span class="n" style="color:'+color+'">'+c.mDone+'</span> / '+c.mTotal+' 个里程碑达成</div>'+
+        '<div class="stat"><span class="n">'+p.todos.filter(function(x){return !x.done;}).length+'</span> 个待办待处理</div>'+
+      '</div>';
+
+    var ml = $("mileList");
+    if(p.milestones.length === 0){
+      ml.innerHTML = '<div class="empty-note">还没有里程碑，先拆一个阶段目标吧</div>';
+    } else {
+      ml.innerHTML = p.milestones.map(function(m){
+        return '<div class="mile'+(m.done?' done':'')+'" data-id="'+m.id+'">'+
+          '<span class="m-check check'+(m.done?' on':'')+'">'+checkIcon()+'</span>'+
+          '<span class="m-txt">'+esc(m.title)+'</span>'+
+          '<button class="icon-btn m-del" data-act="del"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+
+        '</div>';
+      }).join("");
+    }
+    ml.querySelectorAll(".mile").forEach(function(el){
+      el.addEventListener("click", function(e){
+        if(e.target.closest("[data-act=del]")) return;
+        var id = el.getAttribute("data-id");
+        var m = cur().milestones.find(function(x){return x.id===id;});
+        if(m){ m.done = !m.done; save(); renderAll(); }
+      });
+    });
+    ml.querySelectorAll("[data-act=del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.closest(".mile").getAttribute("data-id");
+        cur().milestones = cur().milestones.filter(function(x){return x.id!==id;});
+        save(); renderAll();
+      });
+    });
+  }
+
+  /* ---------- 渲染：动作 ---------- */
+  function renderActions(){
+    var p = cur();
+    var box = $("actionList");
+    if(p.actions.length === 0){
+      box.innerHTML = '<div class="empty-note">还没有动作，把目标拆成下一步</div>';
+    } else {
+      box.innerHTML = p.actions.map(function(a){
+        return '<div class="list-item'+(a.done?' done':'')+'" data-id="'+a.id+'">'+
+          '<span class="check'+(a.done?' on':'')+'">'+checkIcon()+'</span>'+
+          '<span class="li-txt">'+esc(a.title)+'</span>'+
+          '<div class="li-meta"><button class="icon-btn" data-act="del"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
+        '</div>';
+      }).join("");
+    }
+    box.querySelectorAll(".list-item").forEach(function(el){
+      el.addEventListener("click", function(e){
+        if(e.target.closest("[data-act=del]")) return;
+        var id = el.getAttribute("data-id");
+        var a = cur().actions.find(function(x){return x.id===id;});
+        if(a){ a.done = !a.done; save(); renderAll(); }
+      });
+    });
+    box.querySelectorAll("[data-act=del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.closest(".list-item").getAttribute("data-id");
+        cur().actions = cur().actions.filter(function(x){return x.id!==id;});
+        save(); renderAll();
+      });
+    });
+  }
+
+  /* ---------- 渲染：待办 ---------- */
+  function renderTodos(){
+    var p = cur();
+    var box = $("todoList");
+    var open = p.todos.filter(function(x){return !x.done;});
+    if(open.length === 0){
+      box.innerHTML = '<div class="empty-note">没有待办，添加一条吧</div>';
+    } else {
+      box.innerHTML = open.map(function(td){
+        var overdue = td.due && daysUntil(td.due) < 0;
+        var prioCls = {P0:"p0",P1:"p1",P2:"p2"}[td.prio] || "p2";
+        var dueHtml = td.due
+          ? '<span class="li-date'+(overdue?' overdue':'')+'">'+fmtDue(td.due)+'</span>'
+          : '';
+        return '<div class="list-item" data-id="'+td.id+'">'+
+          '<span class="check">'+checkIcon()+'</span>'+
+          '<span class="li-txt">'+esc(td.title)+'</span>'+
+          '<div class="li-meta">'+
+            '<span class="tag '+prioCls+'" style="padding:1px 7px;font-size:11px">'+esc(td.prio)+'</span>'+
+            dueHtml +
+          '</div>'+
+        '</div>';
+      }).join("");
+    }
+    box.querySelectorAll(".list-item").forEach(function(el){
+      el.addEventListener("click", function(){
+        var id = el.getAttribute("data-id");
+        completeTodo(currentId, id);
+      });
+    });
+  }
+
+  /* ---------- 渲染：已做 ---------- */
+  function renderDones(){
+    var p = cur();
+    var box = $("doneList");
+    if(p.dones.length === 0){
+      box.innerHTML = '<div class="empty-note">完成的事项会出现在这里</div>';
+    } else {
+      box.innerHTML = p.dones.map(function(d){
+        return '<div class="list-item done" data-id="'+d.id+'">'+
+          '<span class="check on">'+checkIcon()+'</span>'+
+          '<span class="li-txt">'+esc(d.title)+'</span>'+
+          '<div class="li-meta">'+
+            '<span class="li-date">'+esc(d.date.slice(5).replace("-","/"))+'</span>'+
+            '<button class="icon-btn" data-act="del"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+
+          '</div>'+
+        '</div>';
+      }).join("");
+    }
+    box.querySelectorAll("[data-act=del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.closest(".list-item").getAttribute("data-id");
+        cur().dones = cur().dones.filter(function(x){return x.id!==id;});
+        save(); renderAll();
+      });
+    });
+  }
+
+  /* ---------- 完成 todo ---------- */
+  function completeTodo(prjId, todoId){
+    var p = state.projects[prjId];
+    var td = p.todos.find(function(x){return x.id===todoId;});
+    if(!td) return;
+    td.done = true;
+    p.dones.unshift({id:uid(), title:td.title, date:todayStr()});
+    save(); renderAll();
+  }
+
+  /* ---------- 渲染全部 ---------- */
+  function renderAll(){
+    renderToday();
+    renderTabs();
+    renderProgress();
+    renderActions();
+    renderTodos();
+    renderDones();
+  }
+
+  /* ---------- 更新同步点 ---------- */
+  function updateSyncDot(){ /* 本地模式，静态提示即可 */ }
+
+  /* ---------- 事件绑定 ---------- */
+  function bind(){
+    // 新增动作
+    $("actionAdd").addEventListener("click", addAction);
+    $("actionInput").addEventListener("keydown", function(e){ if(e.key==="Enter") addAction(); });
+    function addAction(){
+      var v = $("actionInput").value.trim();
+      if(!v) return;
+      cur().actions.push({id:uid(), title:v, done:false});
+      $("actionInput").value = "";
+      save(); renderAll();
+    }
+    // 新增待办
+    $("todoAdd").addEventListener("click", addTodo);
+    $("todoInput").addEventListener("keydown", function(e){ if(e.key==="Enter") addTodo(); });
+    function addTodo(){
+      var v = $("todoInput").value.trim();
+      if(!v) return;
+      cur().todos.push({id:uid(), title:v, due:$("todoDue").value||"", prio:$("todoPrio").value, done:false});
+      $("todoInput").value = ""; $("todoDue").value = "";
+      save(); renderAll();
+    }
+    // 新增里程碑
+    $("mileAdd").addEventListener("click", addMile);
+    $("mileInput").addEventListener("keydown", function(e){ if(e.key==="Enter") addMile(); });
+    function addMile(){
+      var v = $("mileInput").value.trim();
+      if(!v) return;
+      cur().milestones.push({id:uid(), title:v, done:false});
+      $("mileInput").value = "";
+      save(); renderAll();
+    }
+
+    // 导出
+    $("btnExport").addEventListener("click", function(){
+      var blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "项目进度工作台备份_" + todayStr() + ".json";
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // 导入
+    $("btnImport").addEventListener("click", function(){ $("fileInput").click(); });
+    $("fileInput").addEventListener("change", function(e){
+      var f = e.target.files[0];
+      if(!f) return;
+      var reader = new FileReader();
+      reader.onload = function(){
+        try{
+          var data = JSON.parse(reader.result);
+          if(!data || !data.projects) throw new Error("格式不正确");
+          state = data; save(); renderAll();
+        }catch(err){
+          alert("导入失败：文件格式不正确");
+        }
+        $("fileInput").value = "";
+      };
+      reader.readAsText(f);
+    });
+
+    // 清空（二次确认）
+    $("btnClear").addEventListener("click", function(){ $("mask").classList.add("show"); });
+    $("cancelClear").addEventListener("click", function(){ $("mask").classList.remove("show"); });
+    $("confirmClear").addEventListener("click", function(){
+      state = {projects:{}};
+      PROJECTS.forEach(function(pr){
+        state.projects[pr.id] = {milestones:[],actions:[],todos:[],dones:[]};
+      });
+      save(); renderAll();
+      $("mask").classList.remove("show");
+    });
+    $("mask").addEventListener("click", function(e){ if(e.target===$("mask")) $("mask").classList.remove("show"); });
+  }
+
+  /* ---------- 启动 ---------- */
+  load();
+  bind();
+  renderAll();
+})();
+</script>
+</body>
+</html>

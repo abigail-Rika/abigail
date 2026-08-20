@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepTalk 题库后台</title>
+  <style>
+    :root {
+      --ink: #25211d;
+      --muted: #7e746b;
+      --line: #e8dfd7;
+      --paper: #fffdf9;
+      --cream: #f7f0e8;
+      --peach: #f7d6c8;
+      --yellow: #f7df83;
+      --pink: #ed9d9f;
+      --green: #4f8a6d;
+      --shadow: 0 18px 50px rgba(87, 61, 39, .10);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #f5efe9;
+      background-image: radial-gradient(rgba(78, 52, 33, .045) .7px, transparent .7px);
+      background-size: 7px 7px;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(1600px, calc(100% - 36px)); margin: 0 auto; padding: 30px 0 60px; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 8px; color: #9b7564; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 4vw, 48px); letter-spacing: -.045em; line-height: 1; }
+    .hero p { max-width: 560px; margin: 13px 0 0; color: var(--muted); line-height: 1.65; }
+    .hero-mark { width: 108px; height: 108px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 36% 64% 52% 48%; background: var(--yellow); box-shadow: 7px 8px 0 var(--ink); transform: rotate(-8deg); font-size: 44px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 253, 249, .9); box-shadow: var(--shadow); }
+    .stat strong { display: block; font-size: 25px; }
+    .stat span { color: var(--muted); font-size: 13px; }
+
+    .panel { border: 1px solid var(--line); border-radius: 22px; background: rgba(255, 253, 249, .95); box-shadow: var(--shadow); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; margin-bottom: 18px; }
+    .field { display: grid; gap: 6px; min-width: 150px; }
+    .field.search { flex: 1 1 260px; }
+    label, .field-label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 11px; outline: none; background: #fff; color: var(--ink); }
+    input, select { height: 40px; padding: 0 11px; }
+    textarea { min-height: 84px; padding: 10px 11px; resize: vertical; line-height: 1.5; }
+    input:focus, select:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(237, 157, 159, .18); }
+    .btn { border: 1px solid var(--ink); border-radius: 12px; padding: 10px 14px; color: var(--ink); background: #fff; font-weight: 800; transition: transform .15s ease, box-shadow .15s ease; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 3px 4px 0 var(--ink); }
+    .btn.primary { background: var(--yellow); }
+    .btn.soft { background: var(--peach); }
+    .btn.ghost { border-color: var(--line); color: var(--muted); }
+    .btn.danger { border-color: #d8a4a4; color: #a34f4f; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+    .hint { width: 100%; color: var(--muted); font-size: 12px; }
+
+    .form-panel { display: none; margin-bottom: 18px; padding: 20px; }
+    .form-panel.open { display: block; }
+    .form-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .form-heading h2, .table-heading h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+    .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .form-grid .wide { grid-column: span 2; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .table-panel { overflow: hidden; }
+    .table-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .table-heading span { color: var(--muted); font-size: 13px; }
+    .table-wrap { overflow: auto; max-height: 68vh; }
+    table { width: 100%; min-width: 1280px; border-collapse: separate; border-spacing: 0; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { position: sticky; top: 0; z-index: 1; color: #786b60; background: #fbf3ed; font-size: 12px; white-space: nowrap; }
+    td { font-size: 13px; line-height: 1.45; }
+    tbody tr:hover { background: #fff8f2; }
+    .cell-id { min-width: 110px; color: #8a6758; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .cell-question { min-width: 250px; max-width: 350px; font-weight: 700; }
+    .cell-long { min-width: 140px; max-width: 210px; color: #675d55; }
+    .table-input, .table-select, .table-textarea { min-width: 100%; border-color: #ead6c7; background: #fffaf5; font-size: 12px; }
+    .table-input, .table-select { height: 34px; padding: 0 8px; }
+    .table-textarea { min-height: 58px; padding: 7px 8px; resize: vertical; }
+    .table-input:focus, .table-select:focus, .table-textarea:focus { background: #fff; }
+    .read-only-value { display: block; min-height: 34px; padding: 8px 2px; }
+    .row-editing td { background: #fff8df; }
+    .inline-question { min-width: 300px; }
+    .inline-long { min-width: 140px; }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #f5e5db; color: #865e4e; font-size: 12px; white-space: nowrap; }
+    .pill.green { background: #e3f1e8; color: var(--green); }
+    .pill.yellow { background: #fff4c6; color: #866b16; }
+    .row-actions { display: flex; gap: 6px; white-space: nowrap; }
+    .row-actions button { padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; }
+    .row-actions button:first-child { border-color: var(--ink); background: var(--yellow); }
+    th:last-child { position: sticky; right: 0; z-index: 4; background: #fbf3ed; box-shadow: -8px 0 14px rgba(87, 61, 39, .08); }
+    td:last-child { position: sticky; right: 0; z-index: 2; background: var(--paper); box-shadow: -8px 0 14px rgba(87, 61, 39, .08); }
+    tbody tr:hover td:last-child { background: #fff8f2; }
+    tbody tr.row-editing td:last-child { background: #fff8df; }
+    .empty { padding: 46px; text-align: center; color: var(--muted); }
+    .footer-note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    #toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; padding: 12px 16px; border: 1px solid var(--ink); border-radius: 12px; background: var(--ink); color: #fff; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .app { width: min(100% - 22px, 1600px); padding-top: 20px; }
+      .hero-mark { display: none; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid .wide { grid-column: span 2; }
+      .toolbar-actions { width: 100%; margin-left: 0; }
+    }
+    @media (max-width: 560px) {
+      .stats, .form-grid { grid-template-columns: 1fr; }
+      .form-grid .wide, .form-grid .full { grid-column: auto; }
+      .toolbar { padding: 12px; }
+      .table-heading { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">DeepTalk / Content Desk</p>
+        <h1>题库管理后台</h1>
+        <p>维护题目、Topic、阶段和审核状态。数据默认保存在当前浏览器，也可以导出 JSON 给后续小程序开发使用。</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true">✦</div>
+    </header>
+
+    <section class="stats" aria-label="题库统计">
+      <div class="stat"><strong id="statTotal">0</strong><span>题目总数</span></div>
+      <div class="stat"><strong id="statDraft">0</strong><span>待审核</span></div>
+      <div class="stat"><strong id="statReviewed">0</strong><span>已审核</span></div>
+      <div class="stat"><strong id="statTopics">0</strong><span>已覆盖 Topic</span></div>
+    </section>
+
+    <section class="panel toolbar" aria-label="筛选和数据操作">
+      <div class="field search">
+        <label for="search">搜索</label>
+        <input id="search" type="search" placeholder="搜索 card_id、题目、追问或备注">
+      </div>
+      <div class="field"><label for="filterTopic">Topic</label><select id="filterTopic"></select></div>
+      <div class="field"><label for="filterStage">Stage</label><select id="filterStage"></select></div>
+      <div class="field"><label for="filterSensitivity">敏感度</label><select id="filterSensitivity"></select></div>
+      <div class="field"><label for="filterStatus">状态</label><select id="filterStatus"></select></div>
+      <div class="field"><label for="sortBy">排序</label><select id="sortBy"><option value="order">按顺序</option><option value="topic">按 Topic</option><option value="status">按状态</option><option value="updated">按更新时间</option></select></div>
+      <div class="toolbar-actions">
+        <button class="btn primary" id="newCard">＋ 新建题目</button>
+        <button class="btn soft" id="exportJson">导出 JSON</button>
+        <button class="btn" id="importJson">导入 JSON</button>
+        <button class="btn ghost" id="resetData">恢复初始题库</button>
+        <input id="fileInput" type="file" accept="application/json" hidden>
+      </div>
+      <div class="hint">默认是查看状态；点击某一行的“编辑”后再修改，完成后点击“保存”，也可以点击“取消”放弃本次修改。</div>
+    </section>
+
+    <section class="panel form-panel" id="formPanel">
+      <div class="form-heading">
+        <h2 id="formTitle">新建题目</h2>
+        <button class="btn ghost" id="closeForm" type="button">收起</button>
+      </div>
+      <form id="cardForm">
+        <div class="form-grid">
+          <div class="field"><label for="card_id">card_id *</label><input id="card_id" required placeholder="如 warmup-016"></div>
+          <div class="field"><label for="topic">topic *</label><select id="topic" required></select></div>
+          <div class="field"><label for="stage">stage *</label><select id="stage" required></select></div>
+          <div class="field"><label for="sort_order">order</label><input id="sort_order" type="number" min="1" step="1" placeholder="如 16"></div>
+          <div class="field"><label for="sensitivity">sensitivity *</label><select id="sensitivity" required></select></div>
+          <div class="field"><label for="scene">scene *</label><select id="scene" required></select></div>
+          <div class="field"><label for="status">status *</label><select id="status" required></select></div>
+          <div class="field wide"><label for="illustration">illustration</label><input id="illustration" placeholder="插画资源名或路径，可先留空"></div>
+          <div class="field full"><label for="question">question *</label><textarea id="question" required placeholder="写下主问题"></textarea></div>
+          <div class="field wide"><label for="follow_up">follow_up</label><textarea id="follow_up" placeholder="可选：最多 1 条预设追问"></textarea></div>
+          <div class="field"><label for="tagline">tagline</label><textarea id="tagline" placeholder="可选：卡片底部氛围文案"></textarea></div>
+          <div class="field wide"><label for="review_note">review_note</label><textarea id="review_note" placeholder="审核意见、需修改的词句或实测反馈"></textarea></div>
+          <div class="field wide"><label for="description">description</label><textarea id="description" placeholder="设计意图，不直接展示给用户"></textarea></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn ghost" id="cancelForm" type="button">取消</button>
+          <button class="btn primary" type="submit">保存题目</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="table-heading">
+        <h2>题目列表</h2>
+        <span id="visibleCount">显示 0 题</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>card_id</th><th>topic</th><th>stage</th><th>sensitivity</th><th>scene</th><th>status</th><th>order</th>
+              <th>question</th><th>follow_up</th><th>illustration</th><th>tagline</th><th>review_note</th><th>description</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="cardTable"></tbody>
+        </table>
+        <div class="empty" id="emptyState" hidden>没有符合条件的题目。</div>
+      </div>
+    </section>
+    <p class="footer-note">这是本地静态后台，不连接服务器。第一次打开时会预填当前 60 个主问题；之后的修改保存在本浏览器的 localStorage 中。跨设备使用时请定期导出 JSON。</p>
+  </main>
+  <div id="toast" role="status"></div>
+
+  <script>
+    const STORAGE_KEY = 'deeptalk-card-admin-v1';
+    const TOPICS = ['轻松日常', '自我探索', '关系内核', '人生哲思'];
+    const STAGES = [
+      { value: 'warmup', label: 'warmup / 预热' },
+      { value: 'break', label: 'break / 破冰' },
+      { value: 'heart', label: 'heart / 走心' },
+      { value: 'deep', label: 'deep / 深度' }
+    ];
+    const SENSITIVITIES = ['普通', '谨慎'];
+    const SCENES = [
+      { value: 'friend', label: 'friend / 熟人朋友' },
+      { value: 'close-friend', label: 'close-friend / 闺蜜' }
+    ];
+    const STATUSES = [
+      { value: 'draft', label: 'draft / 草稿' },
+      { value: 'reviewed', label: 'reviewed / 已审核' },
+      { value: 'online', label: 'online / 已上线' }
+    ];
+    const SEED_QUESTIONS = {
+      '轻松日常': [
+        '手机相册里最新的一张非截图照片是什么？',
+        '如果明天突然拥有 24 小时的完全自由时间，你会怎么度过？',
+        '你最近单曲循环的一首歌是什么？为什么喜欢它？',
+        '最近有什么很小的事情让你笑了很久？',
+        '如果可以立刻学会一项技能，你最想选什么？',
+        '你生活里最容易让自己放松下来的地方是哪里？',
+        '有哪一种食物特别像你最近的心情？为什么？',
+        '你有什么不起眼但很有用的生活习惯？',
+        '对你来说，一天过得不错通常会有哪些迹象？',
+        '最近发生过什么让你觉得“比预想中好”的小事？',
+        '如果周末只能选一个地方去：海边、山里或城市街区，你会选哪里？想怎么逛？',
+        '最近发现了什么值得推荐给朋友的新东西？',
+        '你最近最常用的一个表情或口头禅是什么？',
+        '如果今天要配一段背景音乐，你觉得会是什么风格？',
+        '最近买过什么虽然不贵，但让你觉得很值得的东西？'
+      ],
+      '自我探索': [
+        '哪一件事让你突然觉得自己“真正长大了”？',
+        '如果给 18 岁的自己发一条微信，只能写一句话，你会说什么？',
+        '你希望别人用哪三个词来记住你？',
+        '你曾经把自己的哪种特点当成缺点，后来慢慢接受了它？',
+        '在什么情况下，你最容易做回真实的自己？',
+        '有什么决定当时没有得到所有人的支持，但你现在仍然庆幸做了？',
+        '别人给过你的哪条评价，你到现在还记得？为什么？',
+        '面对不确定的事情时，你通常会先做什么？',
+        '现在的你，比过去更能对什么事情保持耐心？',
+        '你日常生活中的哪个选择，最能体现你的价值观？',
+        '哪一种夸奖最容易真正打动你？',
+        '有没有一件没按计划发生的事，后来却意外带来了收获？',
+        '你最近正在练习放下什么？',
+        '你希望别人更准确地理解你身上的哪一点？',
+        '如果未来生活发生很大变化，你最希望自己仍然保留什么？'
+      ],
+      '关系内核': [
+        '在一段友情或亲密关系中，你最看重对方具备什么特质？',
+        '当你情绪低落或压力很大时，你最希望身边的人怎么陪你？',
+        '你觉得自己最擅长在关系中扮演什么角色？',
+        '你通常通过什么细节判断一个人是否值得信任？',
+        '别人做什么小事时，会让你觉得自己被放在心上？',
+        '发生分歧时，你更倾向于马上说开，还是先冷静一段时间？',
+        '你是在什么时候意识到，自己需要为关系设定边界？',
+        '什么会让你愿意长期维护一段友情？',
+        '想念一个人的时候，你通常会主动联系，还是先等对方联系？',
+        '别人最容易误解你的地方是什么？',
+        '你通常会用什么方式向在乎的人表达关心？',
+        '什么样的道歉会让你觉得对方是真的理解了问题？',
+        '和朋友相处时，什么时候你最容易感到放松？',
+        '在一段关系里，哪些不同你可以接受，哪些不同会让你很难继续靠近？',
+        '你觉得一段友情能跨过环境变化继续存在，最需要什么？'
+      ],
+      '人生哲思': [
+        '对你来说，“过得好”的真正标准是什么？',
+        '金钱和自由，如果必须二选一，你会怎么选？为什么？',
+        '你觉得人这一生，最重要的是体验过程，还是追求结果？',
+        '你觉得好的生活更需要稳定，还是更需要可能性？为什么？',
+        '如果可以从生活中删掉一种外界期待，你最想删掉什么？',
+        '你觉得人通常是因为想改变，还是因为不得不改变？',
+        '以你现在的人生阶段来看，自由具体意味着什么？',
+        '如果成功不需要向任何人证明，你还会坚持追求什么？',
+        '你觉得人生更容易为“做过”后悔，还是为“没做过”后悔？',
+        '对你来说，一个成熟的决定通常是什么样的？',
+        '你认为人与人之间，理解比认同更重要吗？为什么？',
+        '你希望未来的自己无论如何都不要忘记什么？',
+        '你觉得接受自己和改变自己，哪一件更难？',
+        '对你来说，“足够了”是一种什么状态？',
+        '有没有一段经历，改变了你看待某个人或这个世界的方式？'
+      ]
+    };
+
+    const stageByTopic = { '轻松日常': 'warmup', '自我探索': 'break', '关系内核': 'heart', '人生哲思': 'deep' };
+    const topicPrefix = { '轻松日常': 'warmup', '自我探索': 'self', '关系内核': 'relation', '人生哲思': 'philosophy' };
+    const makeSeed = () => Object.entries(SEED_QUESTIONS).flatMap(([topic, questions]) => questions.map((question, index) => ({
+      card_id: `${topicPrefix[topic]}-${String(index + 1).padStart(3, '0')}`,
+      topic, stage: stageByTopic[topic], sensitivity: '普通', scene: 'close-friend', status: 'draft',
+      sort_order: Object.keys(SEED_QUESTIONS).slice(0, TOPICS.indexOf(topic)).reduce((sum, key) => sum + SEED_QUESTIONS[key].length, 0) + index + 1,
+      question, follow_up: '', illustration: '', tagline: '', review_note: '待审核', description: ''
+    })));
+
+    let cards = loadCards();
+    let editingId = null;
+    let editingRowId = null;
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+    const labelFor = (items, value) => items.find((item) => (item.value ?? item) === value)?.label ?? value ?? '—';
+
+    function loadCards() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved)) return saved;
+      } catch (error) { console.warn('无法读取本地题库', error); }
+      return makeSeed();
+    }
+
+    function saveCards(message = '已保存') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      render();
+      showToast(message);
+    }
+
+    function options(select, items, includeAll = false) {
+      select.innerHTML = `${includeAll ? '<option value="">全部</option>' : ''}${items.map((item) => {
+        const value = item.value ?? item;
+        const label = item.label ?? item;
+        return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
+      }).join('')}`;
+    }
+
+    function setupSelects() {
+      options($('filterTopic'), TOPICS, true); options($('filterStage'), STAGES, true); options($('filterSensitivity'), SENSITIVITIES, true); options($('filterStatus'), STATUSES, true);
+      options($('topic'), TOPICS); options($('stage'), STAGES); options($('sensitivity'), SENSITIVITIES); options($('scene'), SCENES); options($('status'), STATUSES);
+    }
+
+    function filteredCards() {
+      const search = $('search').value.trim().toLowerCase();
+      const filters = { topic: $('filterTopic').value, stage: $('filterStage').value, sensitivity: $('filterSensitivity').value, status: $('filterStatus').value };
+      const result = cards.filter((card) => {
+        const haystack = [card.card_id, card.question, card.follow_up, card.review_note, card.description].join(' ').toLowerCase();
+        return (!search || haystack.includes(search)) && (!filters.topic || card.topic === filters.topic) && (!filters.stage || card.stage === filters.stage) && (!filters.sensitivity || card.sensitivity === filters.sensitivity) && (!filters.status || card.status === filters.status);
+      });
+      const sort = $('sortBy').value;
+      return result.sort((a, b) => sort === 'topic' ? `${a.topic}${a.sort_order}`.localeCompare(`${b.topic}${b.sort_order}`, 'zh') : sort === 'status' ? `${a.status}${a.sort_order}`.localeCompare(`${b.status}${b.sort_order}`) : sort === 'updated' ? String(b.updated_at || '').localeCompare(String(a.updated_at || '')) : Number(a.sort_order || 9999) - Number(b.sort_order || 9999));
+    }
+
+    function tableInput(field, value, className = '') {
+      return `<input class="table-input ${className}" data-field="${field}" value="${escapeHtml(value)}">`;
+    }
+    function tableTextarea(field, value, className = '') {
+      return `<textarea class="table-textarea ${className}" data-field="${field}">${escapeHtml(value)}</textarea>`;
+    }
+    function tableSelect(field, value, items, className = '') {
+      return `<select class="table-select ${className}" data-field="${field}">${items.map((item) => { const optionValue = item.value ?? item; const optionLabel = item.label ?? item; return `<option value="${escapeHtml(optionValue)}" ${optionValue === value ? 'selected' : ''}>${escapeHtml(optionLabel)}</option>`; }).join('')}</select>`;
+    }
+    function readOnlyValue(value, className = '') {
+      return `<span class="read-only-value ${className}">${escapeHtml(value ?? '—') || '—'}</span>`;
+    }
+
+    function render() {
+      const visible = filteredCards();
+      $('cardTable').innerHTML = visible.map((card) => {
+        const isEditing = editingRowId === card.card_id;
+        const actions = isEditing
+          ? `<button data-save-row="${escapeHtml(card.card_id)}">保存</button><button data-cancel-row="${escapeHtml(card.card_id)}">取消</button>`
+          : `<button data-edit="${escapeHtml(card.card_id)}">编辑</button><button data-duplicate="${escapeHtml(card.card_id)}">复制</button><button data-delete="${escapeHtml(card.card_id)}">删除</button>`;
+        return `<tr class="${isEditing ? 'row-editing' : ''}" data-row-id="${escapeHtml(card.card_id)}">
+        <td class="cell-id">${isEditing ? tableInput('card_id', card.card_id, 'inline-id') : readOnlyValue(card.card_id)}</td>
+        <td>${isEditing ? tableSelect('topic', card.topic, TOPICS) : readOnlyValue(card.topic, 'pill')}</td>
+        <td>${isEditing ? tableSelect('stage', card.stage, STAGES) : readOnlyValue(labelFor(STAGES, card.stage))}</td>
+        <td>${isEditing ? tableSelect('sensitivity', card.sensitivity, SENSITIVITIES) : readOnlyValue(card.sensitivity)}</td>
+        <td>${isEditing ? tableSelect('scene', card.scene, SCENES) : readOnlyValue(labelFor(SCENES, card.scene))}</td>
+        <td>${isEditing ? tableSelect('status', card.status, STATUSES) : readOnlyValue(labelFor(STATUSES, card.status), `pill ${card.status === 'reviewed' || card.status === 'online' ? 'green' : 'yellow'}`)}</td>
+        <td>${isEditing ? tableInput('sort_order', card.sort_order || '', 'inline-order') : readOnlyValue(card.sort_order || '—')}</td>
+        <td class="cell-question">${isEditing ? tableTextarea('question', card.question, 'inline-question') : readOnlyValue(card.question)}</td>
+        <td class="cell-long">${isEditing ? tableTextarea('follow_up', card.follow_up, 'inline-long') : readOnlyValue(card.follow_up || '—')}</td>
+        <td class="cell-long">${isEditing ? tableInput('illustration', card.illustration, 'inline-long') : readOnlyValue(card.illustration || '—')}</td>
+        <td class="cell-long">${isEditing ? tableTextarea('tagline', card.tagline, 'inline-long') : readOnlyValue(card.tagline || '—')}</td>
+        <td class="cell-long">${isEditing ? tableTextarea('review_note', card.review_note, 'inline-long') : readOnlyValue(card.review_note || '—')}</td>
+        <td class="cell-long">${isEditing ? tableTextarea('description', card.description, 'inline-long') : readOnlyValue(card.description || '—')}</td>
+        <td><div class="row-actions">${actions}</div></td>
+      </tr>`;
+      }).join('');
+      $('emptyState').hidden = visible.length > 0;
+      $('visibleCount').textContent = `显示 ${visible.length} / ${cards.length} 题`;
+      $('statTotal').textContent = cards.length;
+      $('statDraft').textContent = cards.filter((card) => card.status === 'draft').length;
+      $('statReviewed').textContent = cards.filter((card) => card.status === 'reviewed' || card.status === 'online').length;
+      $('statTopics').textContent = new Set(cards.map((card) => card.topic)).size;
+    }
+
+    function openForm(card = null) {
+      editingRowId = null;
+      editingId = card?.card_id || null;
+      $('formTitle').textContent = editingId ? `编辑题目：${editingId}` : '新建题目';
+      $('formPanel').classList.add('open');
+      const values = card || { card_id: '', topic: TOPICS[0], stage: 'warmup', sensitivity: '普通', scene: 'close-friend', status: 'draft', sort_order: cards.length + 1, question: '', follow_up: '', illustration: '', tagline: '', review_note: '待审核', description: '' };
+      ['card_id', 'topic', 'stage', 'sort_order', 'sensitivity', 'scene', 'status', 'question', 'follow_up', 'illustration', 'tagline', 'review_note', 'description'].forEach((key) => $(key).value = values[key] ?? '');
+      $('card_id').focus();
+      window.scrollTo({ top: $('formPanel').offsetTop - 18, behavior: 'smooth' });
+    }
+
+    function closeForm() { editingId = null; $('formPanel').classList.remove('open'); $('cardForm').reset(); }
+    function formData() { return Object.fromEntries(['card_id', 'topic', 'stage', 'sort_order', 'sensitivity', 'scene', 'status', 'question', 'follow_up', 'illustration', 'tagline', 'review_note', 'description'].map((key) => [key, $(key).value.trim()])); }
+    function inlineRowData(row, original) {
+      const next = { ...original };
+      ['card_id', 'topic', 'stage', 'sort_order', 'sensitivity', 'scene', 'status', 'question', 'follow_up', 'illustration', 'tagline', 'review_note', 'description'].forEach((field) => {
+        const control = row.querySelector(`[data-field="${field}"]`);
+        if (control) next[field] = control.value.trim();
+      });
+      next.sort_order = Number(next.sort_order || 9999);
+      next.updated_at = new Date().toISOString();
+      return next;
+    }
+    function showToast(message) { const toast = $('toast'); toast.textContent = message; toast.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 1800); }
+
+    $('cardForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const next = formData();
+      if (!next.card_id || !next.question) return showToast('请填写 card_id 和 question');
+      const duplicate = cards.some((card) => card.card_id === next.card_id && card.card_id !== editingId);
+      if (duplicate) return showToast('card_id 已存在，请换一个');
+      next.sort_order = Number(next.sort_order || cards.length + 1);
+      next.updated_at = new Date().toISOString();
+      if (editingId) cards = cards.map((card) => card.card_id === editingId ? next : card);
+      else cards.push(next);
+      editingRowId = null;
+      saveCards(editingId ? '题目已更新' : '题目已新增');
+      closeForm();
+    });
+
+    $('newCard').addEventListener('click', () => openForm());
+    $('closeForm').addEventListener('click', closeForm);
+    $('cancelForm').addEventListener('click', closeForm);
+    ['search', 'filterTopic', 'filterStage', 'filterSensitivity', 'filterStatus', 'sortBy'].forEach((id) => $(id).addEventListener('input', render));
+    $('cardTable').addEventListener('click', (event) => {
+      const button = event.target.closest('button'); if (!button) return;
+      const id = button.dataset.saveRow || button.dataset.edit || button.dataset.cancelRow || button.dataset.duplicate || button.dataset.delete;
+      const card = cards.find((item) => item.card_id === id); if (!card) return;
+      if (button.dataset.edit) {
+        editingRowId = id;
+        render();
+        return;
+      }
+      if (button.dataset.cancelRow) {
+        editingRowId = null;
+        render();
+        return showToast('已取消编辑');
+      }
+      if (button.dataset.saveRow) {
+        const next = inlineRowData(button.closest('tr'), card);
+        if (!next.card_id || !next.question) return showToast('请填写 card_id 和 question');
+        if (cards.some((item) => item.card_id === next.card_id && item.card_id !== id)) return showToast('card_id 已存在，请换一个');
+        cards = cards.map((item) => item.card_id === id ? next : item);
+        editingRowId = null;
+        return saveCards('本行已保存');
+      }
+      if (button.dataset.duplicate) openForm({ ...card, card_id: `${card.card_id}-copy`, status: 'draft', review_note: '复制后待审核', sort_order: cards.length + 1 });
+      if (button.dataset.delete && confirm(`确定删除 ${id} 吗？`)) { cards = cards.filter((item) => item.card_id !== id); saveCards('题目已删除'); }
+    });
+    $('exportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'deeptalk-questions.json'; anchor.click(); URL.revokeObjectURL(url); showToast('JSON 已导出');
+    });
+    $('importJson').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', (event) => {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { try { const imported = JSON.parse(reader.result); if (!Array.isArray(imported)) throw new Error('格式不是数组'); cards = imported; saveCards('JSON 已导入'); } catch (error) { showToast('导入失败：请检查 JSON 格式'); } event.target.value = ''; };
+      reader.readAsText(file);
+    });
+    $('resetData').addEventListener('click', () => { if (confirm('恢复为当前 60 题初始版本？本浏览器里的修改会被覆盖。')) { editingRowId = null; cards = makeSeed(); saveCards('已恢复初始题库'); } });
+
+    setupSelects();
+    render();
+  </script>
+</body>
+</html>
